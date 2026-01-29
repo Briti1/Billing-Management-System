@@ -1,0 +1,60 @@
+Step 1:-- 
+
+CREATE TABLE buyer (
+    id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    contactNo VARCHAR(15) UNIQUE,  -- Ensure contactNo is unique
+    email VARCHAR(100),
+    address VARCHAR(255),
+    gender ENUM('Male', 'Female', 'Other') NOT NULL
+);
+
+
+step 2:--
+
+CREATE TABLE product (
+    pId VARCHAR(20) PRIMARY KEY,  -- Alphanumeric product ID
+    pName VARCHAR(100) NOT NULL,   -- Allowing duplicate product names
+    rate DECIMAL(10, 2) NOT NULL,
+    description TEXT,
+    activate VARCHAR(3) NOT NULL CHECK (activate IN ('yes', 'no')),  -- Store 'yes' or 'no'
+    quantity INT NOT NULL,
+    mfgDate DATE,
+    expDate DATE
+);
+
+
+step 3:-- set path to store the bills::
+
+step 4:--
+
+CREATE TABLE daily_sales (
+    sale_id SERIAL PRIMARY KEY,
+    sale_date DATE NOT NULL,
+    sale_time TIME NOT NULL,
+    customer_name VARCHAR(255) NOT NULL,
+    total_amount FLOAT NOT NULL,
+    payment_mode VARCHAR(50) NOT NULL,
+    products TEXT NOT NULL
+);
+
+
+
+step 5:--
+
+CREATE TABLE registration (
+    id INT NOT NULL AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    mobileno VARCHAR(15) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    securityQ VARCHAR(100) NOT NULL,
+    answer VARCHAR(255) NOT NULL,
+    PRIMARY KEY (id)
+);
+
+
+
+
+

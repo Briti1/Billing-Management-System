@@ -1,0 +1,371 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}}
+{\colortbl ;\red0\green0\blue255;}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs22\lang9 public class ReadFile \{\par
+\par
+    public static String readFromPDF() \{\par
+        StringBuilder text = new StringBuilder();\par
+        \par
+        // Open file chooser for the user to select a PDF file\par
+        JFileChooser fileChooser = new JFileChooser();\par
+        fileChooser.setDialogTitle("Select a PDF file");\par
+        fileChooser.setAcceptAllFileFilterUsed(false);\par
+        fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("PDF Documents", "pdf"));\par
+\par
+        // Show file chooser and get the result\par
+        int result = fileChooser.showOpenDialog(null);\par
+        \par
+        // If the user selects a file\par
+        if (result == JFileChooser.APPROVE_OPTION) \{\par
+            File selectedFile = fileChooser.getSelectedFile();\par
+            try \{\par
+                // Validate if it's a PDF file\par
+                if (!selectedFile.exists() || !selectedFile.getName().endsWith(".pdf")) \{\par
+                    System.out.println("Selected file is not a valid PDF.");\par
+                    return "";\par
+                \}\par
+\par
+                // Load the selected PDF file\par
+                InputStream pdfInputStream = new FileInputStream(selectedFile);\par
+                PDDocument document = PDDocument.load(pdfInputStream);\par
+                \par
+                // Use PDFTextStripper to extract text\par
+                PDFTextStripper pdfStripper = new PDFTextStripper();\par
+                text.append(pdfStripper.getText(document));\par
+                document.close();\par
+                \par
+                // Parse the extracted text\par
+                parseAndStoreData(text.toString());\par
+\par
+            \} catch (IOException e) \{\par
+                System.out.println("Error loading PDF: " + e.getMessage());\par
+                e.printStackTrace();\par
+            \}\par
+        \} else \{\par
+            // User canceled the file selection\par
+            System.out.println("No file selected.");\par
+        \}\par
+\par
+        return text.toString();\par
+    \}\par
+\par
+  private static void parseAndStoreData(String extractedText) \{\par
+    // Debugging: Print extracted text\par
+    System.out.println("Extracted Text: ");\par
+\par
+    String productId = extractProductId(extractedText);\par
+    String productName = extractProductName(extractedText);\par
+    double rate = extractRate(extractedText);\par
+    String description = extractDescription(extractedText);\par
+    String activate = "yes"; // Assuming product is always active (can be changed as needed)\par
+    int quantity = extractQuantity(extractedText);\par
+    String mfgDate = extractMfgDate(extractedText);\par
+    String expDate = extractExpDate(extractedText);\par
+\par
+    // Debugging: Print parsed data\par
+//    System.out.println("Product ID: " + productId);\par
+//    System.out.println("Product Name: " + productName);\par
+//    System.out.println("Rate: " + rate);\par
+//    System.out.println("Description: " + description);\par
+//    System.out.println("Quantity: " + quantity);\par
+//    System.out.println("MFG Date: " + mfgDate);\par
+//    System.out.println("Exp Date: " + expDate);\par
+\par
+    // Insert the extracted data into the 'product' table\par
+    DatabaseHandler.insertProductData(productId, productName, rate, description, activate, quantity, mfgDate, expDate);\par
+\}\par
+\par
+\par
+    // Extract Product ID (you may need to adjust the regex based on actual text format)\par
+    private static String extractProductId(String text) \{\par
+        // Example regex for extracting product ID\par
+        String regex = "Product ID: ({{\field{\*\fldinst{HYPERLINK "\\\\\\\\S+"}}{\fldrslt{\\\\S+\ul0\cf0}}}}\f0\fs22 )";\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Product Name (you may need to adjust the regex based on actual text format)\par
+    private static String extractProductName(String text) \{\par
+        String regex = "Product Name: (.*?)\\n";\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Rate (you may need to adjust the regex based on actual text format)\par
+    private static double extractRate(String text) \{\par
+        String regex = "Rate: {{\field{\*\fldinst{HYPERLINK "\\\\\\\\$(\\\\\\\\d+\\\\\\\\.\\\\\\\\d\{2\})"}}{\fldrslt{\\\\$(\\\\d+\\\\.\\\\d\{2\})\ul0\cf0}}}}\f0\fs22 ";\par
+        String rateStr = extractDataWithRegex(text, regex);\par
+        return rateStr.isEmpty() ? 0.0 : Double.parseDouble(rateStr);\par
+    \}\par
+\par
+    // Extract Description (you may need to adjust the regex based on actual text format)\par
+    private static String extractDescription(String text) \{\par
+        String regex = "Description: (.*?)\\n";\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Quantity (you may need to adjust the regex based on actual text format)\par
+    private static int extractQuantity(String text) \{\par
+        String regex = "Quantity: ({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d+"}}{\fldrslt{\\\\d+\ul0\cf0}}}}\f0\fs22 )";\par
+        String quantityStr = extractDataWithRegex(text, regex);\par
+        return quantityStr.isEmpty() ? 0 : Integer.parseInt(quantityStr);\par
+    \}\par
+\par
+    // Extract Manufacturing Date (you may need to adjust the regex based on actual text format)\par
+    private static String extractMfgDate(String text) \{\par
+        String regex = "Manufacturing Date: ({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d\{2\}-\\\\\\\\d\{2\}-\\\\\\\\d\{4\}"}}{\fldrslt{\\\\d\{2\}-\\\\d\{2\}-\\\\d\{4\}\ul0\cf0}}}}\f0\fs22 )";\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Expiry Date (you may need to adjust the regex based on actual text format)\par
+    private static String extractExpDate(String text) \{\par
+        String regex = "Expiry Date: ({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d\{2\}-\\\\\\\\d\{2\}-\\\\\\\\d\{4\}"}}{\fldrslt{\\\\d\{2\}-\\\\d\{2\}-\\\\d\{4\}\ul0\cf0}}}}\f0\fs22 )";\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Helper method to extract data using regex\par
+    private static String extractDataWithRegex(String text, String regex) \{\par
+        Pattern pattern = Pattern.compile(regex);\par
+        Matcher matcher = pattern.matcher(text);\par
+        if (matcher.find()) \{\par
+            return matcher.group(1).trim();\par
+        \}\par
+        return "";\par
+    \}\par
+\par
+    public static void main(String[] args) \{\par
+        // Call the method to read and extract text from selected PDF\par
+        String extractedText = readFromPDF();\par
+        if (!extractedText.isEmpty()) \{\par
+            System.out.println("Extracted Text from PDF: ");\par
+            System.out.println(extractedText);\par
+        \} else \{\par
+            System.out.println("No text extracted from the PDF.");\par
+        \}\par
+    \}\par
+\}\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+\par
+//////////////////////2\par
+\par
+\par
+import java.io.File;\par
+import java.io.FileInputStream;\par
+import java.io.IOException;\par
+import java.io.InputStream;\par
+import javax.swing.JFileChooser;\par
+import javax.swing.filechooser.FileNameExtensionFilter;\par
+import java.text.SimpleDateFormat;\par
+import java.util.Date;\par
+import java.util.Locale;\par
+import org.apache.pdfbox.pdmodel.PDDocument;\par
+import org.apache.pdfbox.text.PDFTextStripper;\par
+\par
+public class ReadFile \{\par
+\par
+    // Method to read text from a selected PDF file\par
+    public static String readFromPDF() \{\par
+        StringBuilder text = new StringBuilder();\par
+        \par
+        // Open file chooser for the user to select a PDF file\par
+        JFileChooser fileChooser = new JFileChooser();\par
+        fileChooser.setDialogTitle("Select a PDF file");\par
+        fileChooser.setAcceptAllFileFilterUsed(false);\par
+        fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("PDF Documents", "pdf"));\par
+\par
+        // Show file chooser and get the result\par
+        int result = fileChooser.showOpenDialog(null);\par
+        \par
+        // If the user selects a file\par
+        if (result == JFileChooser.APPROVE_OPTION) \{\par
+            File selectedFile = fileChooser.getSelectedFile();\par
+            try \{\par
+                // Validate if it's a PDF file\par
+                if (!selectedFile.exists() || !selectedFile.getName().endsWith(".pdf")) \{\par
+                    System.out.println("Selected file is not a valid PDF.");\par
+                    return "";\par
+                \}\par
+\par
+                // Load the selected PDF file\par
+                InputStream pdfInputStream = new FileInputStream(selectedFile);\par
+                PDDocument document = PDDocument.load(pdfInputStream);\par
+                \par
+                // Use PDFTextStripper to extract text\par
+                PDFTextStripper pdfStripper = new PDFTextStripper();\par
+                text.append(pdfStripper.getText(document));\par
+                document.close();\par
+                \par
+                // Parse the extracted text\par
+                parseAndStoreData(text.toString());\par
+\par
+            \} catch (IOException e) \{\par
+                System.out.println("Error loading PDF: " + e.getMessage());\par
+                e.printStackTrace();\par
+            \}\par
+        \} else \{\par
+            // User canceled the file selection\par
+            System.out.println("No file selected.");\par
+        \}\par
+\par
+        return text.toString();\par
+    \}\par
+\par
+    // Method to parse extracted text and store product data\par
+    private static void parseAndStoreData(String extractedText) \{\par
+        // Parse the extracted text to get relevant fields for your 'product' table\par
+        String productId = extractProductId(extractedText);\par
+        String productName = extractProductName(extractedText);\par
+        double rate = extractRate(extractedText);\par
+        String description = extractDescription(extractedText);\par
+        String activate = "yes"; // Assuming product is always active (can be changed as needed)\par
+        int quantity = extractQuantity(extractedText);\par
+        String mfgDate = extractMfgDate(extractedText);  // Modified to handle date format\par
+        String expDate = extractExpDate(extractedText);  // Modified to handle date format\par
+\par
+        // Insert the extracted data into the 'product' table\par
+        DatabaseHandler.insertProductData(productId, productName, rate, description, activate, quantity, mfgDate, expDate);\par
+    \}\par
+\par
+    // Extract Product ID from the text using a regex\par
+    private static String extractProductId(String text) \{\par
+        // Adjust regex to match alphanumeric product IDs like '1FFDD1'\par
+        String regex = "{{\field{\*\fldinst{HYPERLINK "\\\\\\\\w+"}}{\fldrslt{\\\\w+\ul0\cf0}}}}\f0\fs22 ";  // Matches a sequence of letters and digits (alphanumeric IDs)\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Product Name\par
+    private static String extractProductName(String text) \{\par
+        // Adjust regex to capture product names (simple example)\par
+        String regex = "[A-Za-z ]+"; // Example for extracting product names like 'RING'\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Rate (as double)\par
+    private static double extractRate(String text) \{\par
+        String regex = "({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d+\\\\\\\\.\\\\\\\\d\{2\}"}}{\fldrslt{\\\\d+\\\\.\\\\d\{2\}\ul0\cf0}}}}\f0\fs22 )"; // Matches rates like 99.00, 100.50\par
+        String rateStr = extractDataWithRegex(text, regex);\par
+        if (rateStr.isEmpty()) \{\par
+            System.out.println("Warning: Rate not found. Setting to 0.0.");\par
+            return 0.0;  // Default rate if not found\par
+        \}\par
+        return Double.parseDouble(rateStr);  // Convert the extracted rate to a double\par
+    \}\par
+\par
+    // Extract Description\par
+    private static String extractDescription(String text) \{\par
+        String regex = "[A-Za-z ]+"; // Example for extracting description\par
+        return extractDataWithRegex(text, regex);\par
+    \}\par
+\par
+    // Extract Quantity\par
+    private static int extractQuantity(String text) \{\par
+        String regex = "({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d+"}}{\fldrslt{\\\\d+\ul0\cf0}}}}\f0\fs22 )";  // Matches integers for quantity\par
+        String quantityStr = extractDataWithRegex(text, regex);\par
+        if (quantityStr.isEmpty()) \{\par
+            System.out.println("Warning: Quantity not found. Setting to 0.");\par
+            return 0;  // Default quantity if not found\par
+        \}\par
+        return Integer.parseInt(quantityStr);  // Convert the extracted quantity to an integer\par
+    \}\par
+\par
+    // Extract Manufacturing Date and convert to YYYY-MM-DD format\par
+    private static String extractMfgDate(String text) \{\par
+        // Modify regex to capture dates like '07-11-2024' (DD-MM-YYYY format)\par
+        String regex = "({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d\{2\}-\\\\\\\\d\{2\}-\\\\\\\\d\{4\}"}}{\fldrslt{\\\\d\{2\}-\\\\d\{2\}-\\\\d\{4\}\ul0\cf0}}}}\f0\fs22 )";\par
+        String dateStr = extractDataWithRegex(text, regex);\par
+        \par
+        if (!dateStr.isEmpty()) \{\par
+            return convertDateFormat(dateStr, "dd-MM-yyyy", "yyyy-MM-dd");\par
+        \}\par
+        return "";\par
+    \}\par
+\par
+    // Extract Expiry Date and convert to YYYY-MM-DD format\par
+    private static String extractExpDate(String text) \{\par
+        // Modify regex to capture dates like '07-11-2024' (DD-MM-YYYY format)\par
+        String regex = "({{\field{\*\fldinst{HYPERLINK "\\\\\\\\d\{2\}-\\\\\\\\d\{2\}-\\\\\\\\d\{4\}"}}{\fldrslt{\\\\d\{2\}-\\\\d\{2\}-\\\\d\{4\}\ul0\cf0}}}}\f0\fs22 )";\par
+        String dateStr = extractDataWithRegex(text, regex);\par
+        \par
+        if (!dateStr.isEmpty()) \{\par
+            return convertDateFormat(dateStr, "dd-MM-yyyy", "yyyy-MM-dd");\par
+        \}\par
+        return "";\par
+    \}\par
+\par
+    // Convert date from one format to another\par
+    private static String convertDateFormat(String dateStr, String inputFormat, String outputFormat) \{\par
+        try \{\par
+            SimpleDateFormat inputSdf = new SimpleDateFormat(inputFormat, Locale.ENGLISH);\par
+            SimpleDateFormat outputSdf = new SimpleDateFormat(outputFormat);\par
+            Date date = inputSdf.parse(dateStr);\par
+            return outputSdf.format(date);\par
+        \} catch (Exception e) \{\par
+            System.out.println("Error converting date: " + e.getMessage());\par
+            return "";\par
+        \}\par
+    \}\par
+\par
+    // Generic method to extract data using regular expressions\par
+    private static String extractDataWithRegex(String text, String regex) \{\par
+        Pattern pattern = Pattern.compile(regex);\par
+        Matcher matcher = pattern.matcher(text);\par
+        if (matcher.find()) \{\par
+            return matcher.group(0).trim();\par
+        \}\par
+        return "";\par
+    \}\par
+\par
+    public static void main(String[] args) \{\par
+        // Call the method to read and extract text from selected PDF\par
+        String extractedText = readFromPDF();\par
+        if (!extractedText.isEmpty()) \{\par
+            System.out.println("Extracted Text from PDF: ");\par
+            System.out.println(extractedText);\par
+        \} else \{\par
+            System.out.println("No text extracted from the PDF.");\par
+        \}\par
+    \}\par
+\}\par
+}
+ 
